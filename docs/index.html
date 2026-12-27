@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#070912" />
+  <title>Orbit · Ayush Mishra</title>
+  <link rel="icon" href="icon.svg" />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #070912;
+      color: #fffaf4;
+      font: 16px "Helvetica Neue", Arial, sans-serif;
+    }
+    main {
+      position: relative;
+      isolation: isolate;
+      min-height: 100svh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 5vh 5vw;
+      pointer-events: none;
+    }
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    canvas:active {
+      cursor: grabbing;
+    }
+    main:before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: linear-gradient(
+        90deg,
+        #070912f2,
+        #07091294 32%,
+        transparent 59%
+      );
+    }
+    header,
+    footer,
+    nav,
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 1.3rem;
+    }
+    header,
+    footer {
+      justify-content: space-between;
+    }
+    .logo,
+    footer,
+    small {
+      font: 600 12px Menlo, monospace;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    .logo i {
+      width: 6px;
+      height: 19px;
+      background: #ff9357;
+      transform: skew(-22deg);
+      box-shadow: 10px 0 #ff9357, 20px 0 #ff9357;
+      margin: 0 12px 0 4px;
+    }
+    a,
+    button {
+      color: inherit;
+      pointer-events: auto;
+      text-decoration: none;
+    }
+    a:hover,
+    small {
+      color: #ff995f;
+    }
+    a:focus-visible,
+    button:focus-visible {
+      outline: 3px solid #ff995f;
+      outline-offset: 4px;
+    }
+    h1 {
+      font-size: min(10vw, 17vh);
+      letter-spacing: -0.075em;
+      line-height: 0.87;
+      margin: 0.2em 0 0.28em -0.05em;
+    }
+    p {
+      color: #d2d4e2;
+      font-size: clamp(17px, 1.65vw, 28px);
+      margin: 0 0 2em;
+    }
+    nav a {
+      border-bottom: 1px solid #ff9357;
+      padding-bottom: 6px;
+    }
+    footer {
+      color: #c7c9da;
+      font-size: 11px;
+    }
+    #controls {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    button {
+      border: 1px solid #ffffff40;
+      background: #0a0c17da;
+      border-radius: 30px;
+      padding: 0 16px;
+      height: 44px;
+      min-width: 44px;
+      cursor: pointer;
+      color: white;
+      font-size: 14px;
+    }
+    button:hover {
+      background: #fffaf4;
+      color: black;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    @media (max-aspect-ratio: 93/100) {
+      main {
+        padding: 4svh 6vw;
+      }
+      section {
+        margin: 6svh 0 auto;
+      }
+      main:before {
+        background: linear-gradient(
+          #070912dd,
+          transparent 47%,
+          transparent 74%,
+          #070912ed
+        );
+      }
+      h1 {
+        font-size: 13vw;
+        margin: 0.25em 0;
+      }
+      br {
+        display: none;
+      }
+      p {
+        margin-bottom: 1em;
+      }
+      footer {
+        flex-direction: column;
+        gap: 12px;
+      }
+      header,
+      nav {
+        font-size: 14px;
+      }
+    }
+    @media (max-height: 540px) {
+      main {
+        padding: 3vh 4vw;
+      }
+      p {
+        margin-bottom: 12px;
+      }
+      footer span {
+        display: none;
+      }
+      footer {
+        align-self: flex-end;
+      }
+    }
+  </style>
+  <canvas
+    aria-label="A luminous rotating disk of gas around a black hole"
+  ></canvas>
+  <main>
+    <header>
+      <div class="logo"><i></i>CodeNova</div>
+      <a href="https://github.com/CodeNova-Ayush">GitHub ↗</a>
+    </header>
+    <section>
+      <small>01 &nbsp; / &nbsp; Orbit</small>
+      <h1>Ayush <br />Mishra</h1>
+      <p>Full-stack engineer &nbsp; / &nbsp; AI systems</p>
+      <nav>
+        <a
+          href="https://github.com/CodeNova-Ayush/CodeNova-Ayush#selected-projects"
+          >Projects</a
+        ><a href="https://www.linkedin.com/in/ayush-mishra-5b8874381/"
+          >LinkedIn</a
+        ><a href="mailto:ayush.in.tech99@gmail.com">Email</a>
+      </nav>
+    </section>
+    <footer>
+      <span id="hint">Bengaluru, IN</span>
+      <div id="controls" hidden>
+        <button id="motion">Pause</button>
+        <button aria-label="Zoom out" id="out">−</button
+        ><button aria-label="Zoom in" id="in">+</button>
+        <button id="reset">Reset</button>
+      </div>
+    </footer>
+  </main>
+  <script type="module">
+    import { orbit } from "./orbit.js";
+    const $ = (id) => document.getElementById(id),
+      canvas = document.querySelector("canvas");
+    function start() {
+      const draw = orbit(canvas);
+      let x = 0,
+        y = 0,
+        z = 1,
+        t = 0,
+        drag = null,
+        prev = 0,
+        frame = 0;
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+      let paused = reduce.matches;
+      function render(now) {
+        frame = 0;
+        if (!paused && prev) t += Math.min(80, now - prev) * 0.00048;
+        prev = now;
+        const d = Math.min(
+          devicePixelRatio,
+          Math.sqrt(1800000 / (innerWidth * innerHeight))
+        );
+        draw(
+          Math.round(innerWidth * d),
+          Math.round(innerHeight * d),
+          t,
+          x,
+          y,
+          z
+        );
+        if (!paused) request();
+      }
+      function request() {
+        if (!frame) frame = requestAnimationFrame(render);
+      }
+      function pause(value) {
+        paused = value;
+        prev = 0;
+        $("motion").textContent = paused ? "Play" : "Pause";
+        request();
+      }
+      function adjust(dx, dy, dz = 0) {
+        x += dx;
+        y = Math.max(-1, Math.min(1, y + dy));
+        z = Math.min(1.7, Math.max(0.55, z + dz));
+        request();
+      }
+      canvas.onpointerdown = (e) => {
+        canvas.setPointerCapture(e.pointerId);
+        drag = e;
+      };
+      canvas.onlostpointercapture = () => (drag = null);
+      canvas.onpointermove = (e) => {
+        if (drag && drag.pointerId === e.pointerId) {
+          adjust(
+            (5 * (e.clientX - drag.clientX)) / innerWidth,
+            (3 * (drag.clientY - e.clientY)) / innerHeight
+          );
+          drag = e;
+        }
+      };
+      window.onkeydown = (e) => {
+        const delta = {
+          ArrowLeft: [-0.16, 0],
+          ArrowRight: [0.16, 0],
+          ArrowDown: [0, -0.15],
+          ArrowUp: [0, 0.15],
+        }[e.key];
+        if (delta) {
+          e.preventDefault();
+          adjust(...delta);
+        }
+      };
+      $("in").onclick = () => adjust(0, 0, 0.15);
+      $("out").onclick = () => adjust(0, 0, -0.15);
+      $("reset").onclick = () => {
+        t = x = y = 0;
+        z = 1;
+        request();
+      };
+      $("motion").onclick = () => pause(!paused);
+      reduce.onchange = (e) => pause(e.matches);
+      window.onresize = request;
+      pause(paused);
+      $("controls").hidden = false;
+      $("hint").textContent = "Drag or use arrow keys to tilt";
+    }
+    try {
+      start();
+    } catch {
+      canvas.hidden = true;
+      $("hint").innerHTML = '<a href="poster.png">View Orbit still ↗</a>';
+    }
+  </script>
+</html>
